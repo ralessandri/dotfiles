@@ -17,9 +17,7 @@ printf '→ Installing DDEV...\n'
 
 sudo dnf install -y --refresh ddev
 
-if ! mkcert -CAROOT >/dev/null 2>&1; then
-  printf '→ Initializing mkcert...\n'
-  mkcert -install
-fi
+printf '→ Ensuring the local CA is installed and trusted...\n'
+mkcert -install
 
 printf '\n✔ DDEV setup complete.\n'

@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DUX_REPO='/etc/yum.repos.d/_copr:copr.fedorainfracloud.org:duxlabs:dux.repo'
 DMS_REPO='/etc/yum.repos.d/_copr:copr.fedorainfracloud.org:duxlabs:dms.repo'
 
-if [[ ! -f "${DUX_REPO}" ]]; then
-  printf '→ Enabling Dux Core COPR repository...\n'
-  sudo dnf copr enable -y duxlabs/dux
-fi
-
+# DMS includes Dux Core through its COPR runtime dependency.
 if [[ ! -f "${DMS_REPO}" ]]; then
   printf '→ Enabling Dux Shell COPR repository...\n'
   sudo dnf copr enable -y duxlabs/dms

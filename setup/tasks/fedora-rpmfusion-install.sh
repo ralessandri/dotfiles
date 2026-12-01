@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ ! -f /etc/yum.repos.d/rpmfusion-free.repo ]] ||
-  [[ ! -f /etc/yum.repos.d/rpmfusion-nonfree.repo ]]; then
+# Repository file locations vary between Fedora releases.
+if ! rpm -q rpmfusion-free-release rpmfusion-nonfree-release >/dev/null 2>&1; then
   printf '→ Installing RPM Fusion repositories...\n'
 
   sudo dnf install -y \
@@ -18,8 +18,7 @@ sudo dnf install -y \
   rpmfusion-free-appstream-data \
   rpmfusion-nonfree-appstream-data
 
-if [[ ! -f /etc/yum.repos.d/rpmfusion-free-tainted.repo ]] ||
-  [[ ! -f /etc/yum.repos.d/rpmfusion-nonfree-tainted.repo ]]; then
+if ! rpm -q rpmfusion-free-release-tainted rpmfusion-nonfree-release-tainted >/dev/null 2>&1; then
   printf '→ Installing RPM Fusion tainted repositories...\n'
 
   sudo dnf install -y \
