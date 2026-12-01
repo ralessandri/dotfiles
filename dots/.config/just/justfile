@@ -22,7 +22,7 @@ recipes-choose-group:
     fi
     [[ -n "${selected_group}" ]] || exit 0
 
-    just --justfile "${justfile}" --working-directory "${PWD}" --choose --group "${selected_group}"
+    just --justfile "${justfile}" --working-directory "${PWD}" --choose --group "${selected_group}" --chooser 'gum choose --header "→ Choose a command"'
 
 # ---------------------------------------------------------------------------
 # system

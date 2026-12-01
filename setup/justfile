@@ -18,6 +18,6 @@ recipes-choose-group:
     fi
     [[ -n "${selected_group}" ]] || exit 0
 
-    just --justfile "${justfile}" --choose --group "${selected_group}"
+    just --justfile "${justfile}" --choose --group "${selected_group}" --chooser 'gum choose --header "→ Choose a setup step"'
 
 alias menu := recipes-choose-group
