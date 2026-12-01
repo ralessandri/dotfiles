@@ -3,3 +3,21 @@ mod fedora "just/fedora.just"
 [private]
 default:
     @just -l --list-submodules
+
+# Choose a group, then select an installation or configuration step
+[no-cd]
+recipes-choose-group:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    justfile={{quote(justfile())}}
+    groups="$(just --justfile "${justfile}" --color never --list --list-submodules | sed -n 's/^[[:space:]]*\[\([^]]*\)\]$/\1/p' | sort -u)"
+
+    if ! selected_group="$(printf '%s\n' "${groups}" | gum choose --header '→ Choose a setup group')"; then
+      exit 0
+    fi
+    [[ -n "${selected_group}" ]] || exit 0
+
+    just --justfile "${justfile}" --choose --group "${selected_group}"
+
+alias menu := recipes-choose-group

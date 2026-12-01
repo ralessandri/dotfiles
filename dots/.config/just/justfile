@@ -5,9 +5,25 @@
 set shell := ["bash", "-uc"]
 
 # List all available recipes
-default:
+recipes-list:
     @just --justfile {{justfile()}} --list --unsorted
 
+# Choose a group, then select a command to run
+[no-cd]
+recipes-choose-group:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    justfile={{quote(justfile())}}
+    groups="$(just --justfile "${justfile}" --groups)"
+
+    if ! selected_group="$(printf '%s\n' "${groups}" | sed '1d;s/^[[:space:]]*//' | gum choose --header '→ Choose a group')"; then
+      exit 0
+    fi
+    [[ -n "${selected_group}" ]] || exit 0
+
+    just --justfile "${justfile}" --working-directory "${PWD}" --choose --group "${selected_group}"
+
 # ---------------------------------------------------------------------------
 # system
 
@@ -16,11 +32,28 @@ default:
 
 # ---------------------------------------------------------------------------
 # system
+
+# Show your host, OS, uptime, memory and disk space
+[group('system')]
+system-info: system-host-and-os system-uptime memory-and-swap-usage storage-disk-space
+
+# Show system and user-session errors from the current boot
+[group('system')]
+boot-errors:
+    printf '\n── %s ──\n\n' 'System errors'
+    sudo journalctl --boot --priority=err --no-pager
+    printf '\n── %s ──\n\n' 'User session errors'
+    journalctl --user --boot --priority=err --no-pager
+
+# Refresh firmware metadata and check for available firmware updates
+[group('system')]
+firmware-check:
+    just --justfile "${DOTFILES_ROOT_DIR}/setup/justfile" fedora install firmware-check
 
 # Upgrade all dnf packages, Flatpaks, and device firmware
 [group('system')]
 [no-cd]
-update:
+system-update-with-firmware:
     sudo dnf upgrade --refresh -y
     flatpak update -y
     fwupdmgr refresh --force
@@ -29,7 +62,7 @@ update:
 # Remove orphaned packages, unused Flatpak runtimes, and old journal entries
 [group('system')]
 [confirm("Remove old kernels/packages now?")]
-cleanup:
+system-clean-unused-packages-and-logs:
     sudo dnf autoremove -y
     flatpak uninstall --unused -y
     sudo journalctl --vacuum-time=2weeks
@@ -37,82 +70,82 @@ cleanup:
 
 # List installed packages that are no longer available in any repository
 [group('system')]
-orphans:
+packages-installed-outside-repositories:
     dnf repoquery --extras
 
 # Show CPU architecture and topology details
 [group('system')]
-cpu:
+cpu-details:
     lscpu
 
 # Show disk usage per filesystem, including filesystem type
 [group('system')]
-dfh:
+storage-disk-space:
     df -hT
 
 # Show inode usage per filesystem
 [group('system')]
-dfi:
+storage-inode-usage:
     df -i
 
 # List block devices with filesystem information
 [group('system')]
-disks:
+storage-devices:
     lsblk -f
 
 # List systemd units that are currently in a failed state
 [group('system')]
-failed:
+services-failed:
     systemctl --failed
 
 # Show hostname, OS, and kernel identification
 [group('system')]
-hn:
+system-host-and-os:
     hostnamectl
 
 # Show memory usage in human-readable form
 [group('system')]
-mem:
+memory-and-swap-usage:
     free -h
 
 # Show all currently mounted filesystems as a tree
 [group('system')]
-mounts:
+storage-mounts:
     findmnt
 
 # Show OS release information
 [group('system')]
-os:
+fedora-release:
     cat /etc/os-release
 
 # List processes sorted by CPU usage
 [group('system')]
-pscpu:
+processes-by-cpu:
     ps aux --sort=-%cpu
 
 # List processes sorted by memory usage
 [group('system')]
-psmem:
+processes-by-memory:
     ps aux --sort=-%mem
 
 # Show the process tree
 [group('system')]
-pst:
+process-tree:
     ps -ef --forest
 
 # List currently running systemd services
 [group('system')]
-running:
+services-running:
     systemctl list-units --type=service --state=running
 
 # Show the status of a given systemd unit
 [group('system')]
-sc unit:
+service-status unit:
     systemctl status {{unit}}
 
 # Show system uptime and load averages
 [group('system')]
-up:
+system-uptime:
     uptime
 
 # ---------------------------------------------------------------------------
@@ -120,87 +153,87 @@ up:
 
 # Show the currently installed kernel package version
 [group('kernel')]
-ka:
+kernel-versions-installed:
     rpm -q kernel
 
 # Show the machine's hardware architecture
 [group('kernel')]
-karch:
+system-architecture:
     uname -m
 
 # List kernel versions available in the configured dnf repositories
 [group('kernel')]
-kav:
+kernel-versions-in-repositories:
     dnf list --available kernel
 
 # Show the currently running kernel release
 [group('kernel')]
-kc:
+kernel-version-running:
     uname -r
 
 # Show the kernel command line parameters used at boot
 [group('kernel')]
-kcmd:
+kernel-boot-parameters:
     cat /proc/cmdline
 
 # Show the kernel grubby will boot by default
 [group('kernel')]
-kd:
+kernel-default-boot-image:
     grubby --default-kernel
 
 # Show kernel ring buffer messages with human-readable timestamps
 [group('kernel')]
-kdmesg:
+kernel-messages:
     dmesg -T | less
 
 # Show grubby's info for every boot entry
 [group('kernel')]
-kg:
+kernel-boot-entries:
     grubby --info=ALL
 
 # List all GRUB boot menu entries
 [group('kernel')]
-kgrub:
+grub-menu-entries:
     grep "^menuentry" /boot/grub2/grub.cfg
 
 # List installed kernel packages with their install date
 [group('kernel')]
-kinst:
+kernel-package-install-dates:
     rpm -qa --last | grep "^kernel"
 
 # List all installed kernel packages, sorted
 [group('kernel')]
-kli:
+kernel-package-list:
     rpm -qa | grep "^kernel" | sort
 
 # Show kernel log messages for the current boot
 [group('kernel')]
-klog:
+kernel-log-current-boot:
     journalctl -k -b
 
 # Show kernel log messages for the previous boot
 [group('kernel')]
-klogprev:
+kernel-log-previous-boot:
     journalctl -k -b -1
 
 # Show currently loaded kernel modules
 [group('kernel')]
-klsmod:
+kernel-modules-loaded:
     lsmod | less
 
 # List files under the module directory of the running kernel
 [group('kernel')]
-kmods:
+kernel-module-directory:
     find /lib/modules/$(uname -r) -maxdepth 1
 
 # Check whether a reboot is required for the running kernel
 [group('kernel')]
-kreboot:
+system-reboot-check:
     needs-restarting -r
 
 # Show full kernel and system information
 [group('kernel')]
-ku:
+system-kernel-details:
     uname -a
 
 # ---------------------------------------------------------------------------
@@ -208,154 +241,199 @@ ku:
 
 # Show the current default route
 [group('network')]
-defroute:
+network-default-route:
     ip route show default
 
 # Show DNS resolver status per interface
 [group('network')]
-dns:
+network-dns-status:
     resolvectl status
 
 # List all active firewalld rules for the default zone
 [group('network')]
-fw:
+firewall-active-rules:
     firewall-cmd --list-all
 
 # Show IP addresses of all interfaces in brief form
 [group('network')]
-ipa:
+network-ip-addresses:
     ip -brief address
 
 # Show status of all NetworkManager devices
 [group('network')]
-nmdev:
+network-device-status:
     nmcli device status
 
 # Send 4 ICMP echo requests to a host
 [group('network')]
-pingg host:
+network-ping-host host:
     ping -c 4 {{host}}
 
 # List listening TCP/UDP ports with owning process info
 [group('network')]
-ports:
+network-listening-ports:
     ss -tulpen
 
 # Show the route that would be used to reach 8.8.8.8
 [group('network')]
-route8:
+network-route-to-8-8-8-8:
     ip route get 8.8.8.8
 
 # Show the full kernel routing table
 [group('network')]
-routes:
+network-routing-table:
     ip route
 
 # List Wi-Fi networks visible to the default device
 [group('network')]
-wifi-list:
+wifi-networks-available:
     nmcli dev wifi list
 
 # Show details of the currently connected Wi-Fi network
 [group('network')]
-wifi-show:
+wifi-connection-details:
     nmcli dev wifi show
 
 # ---------------------------------------------------------------------------
 # docker
 
+# Show Docker disk usage and reclaimable space
+[group('docker')]
+docker-disk:
+    docker system df
+
 # Stop and remove containers defined in the local compose file
 [group('docker')]
-dcd:
+docker-compose-stop-and-remove:
     docker compose down
 
 # Start containers defined in the local compose file, detached
 [group('docker')]
-dcu:
+docker-compose-start:
     docker compose up -d
 
 # List locally available Docker images
 [group('docker')]
-dim:
+docker-images-local:
     docker images
 
 # List running containers
 [group('docker')]
-dps:
+docker-containers-running:
     docker ps
 
 # List all containers, including stopped ones
 [group('docker')]
-dpsa:
+docker-containers-all:
     docker ps -a
 
 # Remove all unused Docker data, including unused images
 [group('docker')]
 [confirm("Remove ALL unused Docker data, including images?")]
-dsp:
+docker-remove-unused-data:
     docker system prune --all
+
+# ---------------------------------------------------------------------------
+# ddev
+
+# List your DDEV projects and their current status
+[group('ddev')]
+ddev-list:
+    ddev list
+
+# Start the DDEV project in the current directory
+[group('ddev')]
+[no-cd]
+ddev-start:
+    ddev start
+
+# Stop the DDEV project in the current directory and keep its database
+[group('ddev')]
+[no-cd]
+ddev-stop:
+    ddev stop
 
 # ---------------------------------------------------------------------------
 # selinux
 
 # Search the audit log for recent AVC denials
 [group('selinux')]
-seavc:
+selinux-recent-denials:
     ausearch -m avc -ts recent
 
 # List all SELinux booleans and their current state
 [group('selinux')]
-sebool:
+selinux-boolean-settings:
     getsebool -a
 
 # Show the current SELinux mode and loaded policy
 [group('selinux')]
-sest:
+selinux-status:
     sestatus
 
 # ---------------------------------------------------------------------------
 # bluetooth
 
-# Write N to disable_ertm, keeping Bluetooth ERTM enabled
+# Show Bluetooth controller status and power state
 [group('bluetooth')]
-controller-off:
+bluetooth-status:
+    bluetoothctl show
+
+# List known Bluetooth devices
+[group('bluetooth')]
+bluetooth-devices:
+    bluetoothctl devices
+
+# Enable Bluetooth Enhanced Retransmission Mode (ERTM)
+[group('bluetooth')]
+bluetooth-enable-enhanced-retransmission:
     sudo bash -c "echo N > /sys/module/bluetooth/parameters/disable_ertm"
 
-# Write Y to disable_ertm, disabling Bluetooth ERTM
+# Disable Bluetooth Enhanced Retransmission Mode (ERTM)
 [group('bluetooth')]
-controller-on:
+bluetooth-disable-enhanced-retransmission:
     sudo bash -c "echo Y > /sys/module/bluetooth/parameters/disable_ertm"
 
 # ---------------------------------------------------------------------------
 # niri
 
+# Show connected displays, resolutions and scaling
+[group('niri')]
+niri-outputs:
+    niri msg outputs
+
 # Check the Niri configuration file for syntax errors
 [group('niri')]
-niri-check:
+niri-config-check:
     niri validate
 
 # Reload the Niri configuration file
 [group('niri')]
-niri-reload:
+niri-config-reload:
     niri msg action load-config-file
 
 # List all windows and their workspace assignment
 [group('niri')]
-niri-windows:
+niri-window-list:
     niri msg windows
 
 # ---------------------------------------------------------------------------
 # dms
 
+# Show DMS service status and recent log messages
+[group('dms')]
+dms-status:
+    systemctl --user status dms.service --no-pager
+
 # Kill and respawn the Quickshell process running Dux Shell
 [group('dms')]
-dms-restart:
+quickshell-stop-all-and-start-dms:
     pkill -f quickshell || true
     dms run &
 
 # Stream Quickshell/DMS log output, filtered to relevant lines
 [group('dms')]
-dms-logs:
+quickshell-follow-user-logs:
     journalctl --user -f -o cat | grep -i quickshell
 
 # ---------------------------------------------------------------------------
@@ -366,13 +444,13 @@ dotfiles := "$DOTFILES_ROOT_DIR"
 # Show git status of the dotfiles repository
 [group('dotfiles')]
 [no-cd]
-dot-status:
+dotfiles-status:
     git -C {{dotfiles}} status -s
 
 # Commit and push all changes in the dotfiles repository
 [group('dotfiles')]
 [no-cd]
-dot-sync msg="update":
+dotfiles-stage-all-commit-and-push msg="update":
     git -C {{dotfiles}} add -A
     git -C {{dotfiles}} commit -m "{{msg}}"
     git -C {{dotfiles}} push
@@ -383,12 +461,84 @@ dot-sync msg="update":
 # Fetch all remotes and pruned refs, then fast-forward the current branch
 [group('git')]
 [no-cd]
-git-sync:
+git-fetch-and-pull-current-branch:
     git fetch --all --prune
     git pull --ff-only
 
 # Undo the last commit, keeping the changes staged
 [group('git')]
 [no-cd]
-undo:
+git-undo-last-commit-keep-changes:
     git reset --soft HEAD~1
+
+# Short commands
+alias default := recipes-list
+alias menu := recipes-choose-group
+alias update := system-update-with-firmware
+alias cleanup := system-clean-unused-packages-and-logs
+alias orphans := packages-installed-outside-repositories
+alias cpu := cpu-details
+alias dfh := storage-disk-space
+alias dfi := storage-inode-usage
+alias disks := storage-devices
+alias failed := services-failed
+alias hn := system-host-and-os
+alias mem := memory-and-swap-usage
+alias mounts := storage-mounts
+alias os := fedora-release
+alias pscpu := processes-by-cpu
+alias psmem := processes-by-memory
+alias pst := process-tree
+alias running := services-running
+alias sc := service-status
+alias up := system-uptime
+alias ka := kernel-versions-installed
+alias karch := system-architecture
+alias kav := kernel-versions-in-repositories
+alias kc := kernel-version-running
+alias kcmd := kernel-boot-parameters
+alias kd := kernel-default-boot-image
+alias kdmesg := kernel-messages
+alias kg := kernel-boot-entries
+alias kgrub := grub-menu-entries
+alias kinst := kernel-package-install-dates
+alias kli := kernel-package-list
+alias klog := kernel-log-current-boot
+alias klogprev := kernel-log-previous-boot
+alias klsmod := kernel-modules-loaded
+alias kmods := kernel-module-directory
+alias kreboot := system-reboot-check
+alias ku := system-kernel-details
+alias defroute := network-default-route
+alias dns := network-dns-status
+alias fw := firewall-active-rules
+alias ipa := network-ip-addresses
+alias nmdev := network-device-status
+alias pingg := network-ping-host
+alias ports := network-listening-ports
+alias route8 := network-route-to-8-8-8-8
+alias routes := network-routing-table
+alias wifi-list := wifi-networks-available
+alias wifi-show := wifi-connection-details
+alias dcd := docker-compose-stop-and-remove
+alias dcu := docker-compose-start
+alias dim := docker-images-local
+alias dps := docker-containers-running
+alias dpsa := docker-containers-all
+alias dsp := docker-remove-unused-data
+alias seavc := selinux-recent-denials
+alias sebool := selinux-boolean-settings
+alias sest := selinux-status
+alias controller-off := bluetooth-enable-enhanced-retransmission
+alias controller-on := bluetooth-disable-enhanced-retransmission
+alias bluetooth-ertm-enable := bluetooth-enable-enhanced-retransmission
+alias bluetooth-ertm-disable := bluetooth-disable-enhanced-retransmission
+alias niri-check := niri-config-check
+alias niri-reload := niri-config-reload
+alias niri-windows := niri-window-list
+alias dms-restart := quickshell-stop-all-and-start-dms
+alias dms-logs := quickshell-follow-user-logs
+alias dot-status := dotfiles-status
+alias dot-sync := dotfiles-stage-all-commit-and-push
+alias git-sync := git-fetch-and-pull-current-branch
+alias undo := git-undo-last-commit-keep-changes
