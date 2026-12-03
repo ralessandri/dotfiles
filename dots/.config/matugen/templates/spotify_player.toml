@@ -24,12 +24,14 @@ bright_cyan = "{{colors.secondary_container.default.hex}}"
 bright_white = "{{colors.on_background.default.hex}}"
 
 [themes.component_style]
-selection = { bg = "{{colors.surface_container_high.default.hex}}", fg = "{{colors.primary.default.hex}}", modifiers = ["Bold"] }
+selection = { bg = "{{colors.primary_container.default.hex}}", fg = "{{colors.on_primary_container.default.hex}}", modifiers = ["Bold"] }
 block_title = { fg = "{{colors.primary.default.hex}}", modifiers = ["Bold"] }
 playback_track = { fg = "{{colors.primary.default.hex}}", modifiers = ["Bold"] }
 playback_album = { fg = "{{colors.secondary.default.hex}}" }
+playback_genres = { fg = "{{colors.on_surface_variant.default.hex}}", modifiers = ["Italic"] }
 playback_metadata = { fg = "{{colors.on_surface_variant.default.hex}}" }
 playback_progress_bar = { bg = "{{colors.surface_container.default.hex}}", fg = "{{colors.primary.default.hex}}" }
+playback_progress_bar_unfilled = { bg = "{{colors.surface_container.default.hex}}" }
 current_playing = { bg = "{{colors.surface_container_high.default.hex}}", fg = "{{colors.tertiary.default.hex}}", modifiers = ["Bold"] }
 page_desc = { fg = "{{colors.primary.default.hex}}", modifiers = ["Bold"] }
 table_header = { fg = "{{colors.primary.default.hex}}", modifiers = ["Bold"] }
@@ -37,3 +39,4 @@ border = { fg = "{{colors.outline.default.hex}}" }
 playback_status = { fg = "{{colors.primary.default.hex}}", modifiers = ["Bold"] }
 playback_artists = { fg = "{{colors.secondary.default.hex}}", modifiers = ["Bold"] }
 playlist_desc = { fg = "{{colors.on_surface_variant.default.hex}}" }
+like = { fg = "{{colors.tertiary.default.hex}}" }
